@@ -1,95 +1,54 @@
-# 第A086组：基于 VQ-VAE 与韵律参数的说话人匿名化
+# A086 · 基于 VQ-VAE 与韵律参数的说话人匿名化
 
-> 提交前仍需填写成员 GitHub 用户名、Fork 地址和公开接口地址。
+输入一段语音，换掉说话人的音色，尽量保留说话内容、停顿和语调。先对比[原声](public/samples/a086_speaker_anonymization/input.wav)和[匿名结果](public/samples/a086_speaker_anonymization/output.wav)，再按下面的步骤，用同一条语音调用华为云模型。
 
-## 1. 小组与项目
+- 选题：[Exploring VQ-VAE with Prosody Parameters for Speaker Anonymization](https://www.isca-archive.org/spsc_2024/leang24_spsc.html)，Leang 等，SPSC 2024，DOI 10.21437/SPSC.2024-21。
+- 第 A086 组：孙鼎（1120241810，[@EXIAXXX](https://github.com/EXIAXXX)）负责实现、训练、调试、评测和部署。谭子聪负责论文调研与资料整理，未提供 GitHub 用户名。
+- [小组 Fork](https://github.com/EXIAXXX/algorithm_research_frontend) · [提交分支](https://github.com/EXIAXXX/algorithm_research_frontend/tree/group_A086_a086_submission) · [成果 PR #82](https://github.com/lym-lab/algorithm_research_frontend/pull/82)
+- 方法 ID：`a086_speaker_anonymization`。[方法配置](public/methods/a086_speaker_anonymization.json) · [索引](public/methods/index.json) · [接口代码](algorithms/a086_speaker_anonymization/platform_api.py) · [模型源码与版本](https://github.com/EXIAXXX/speech-recognition-course/tree/ddef6bbff3b1477afa9a7e675e5a8bab1a52ad89)
 
-| 信息 | 内容 |
-| --- | --- |
-| 组号 | A086 |
-| 选题名称 | Exploring VQ-VAE with Prosody Parameters for Speaker Anonymization |
-| 成员 | 孙鼎（1120241810，系统实现、训练调试、评测与演示）；谭子聪（学号待补，论文调研与资料整理） |
-| 方法 ID | `a086_speaker_anonymization` |
-| 本组仓库与提交分支 | 待填写 Fork 地址与分支 |
+## 第一次运行（调用已部署的模型）
 
-本项目面向短时 WAV/FLAC 语音，替换说话人身份条件，尽量保留语音内容、停顿和韵律。平台展示的是课程项目的可运行推理接口和实际输入输出样例。
-
-## 2. 论文与代码来源
-
-- 论文：2024 年 SPSC 论文《Exploring VQ-VAE with Prosody Parameters for Speaker Anonymization》。
-- 本组源码：[`EXIAXXX/speech-recognition-course`](https://github.com/EXIAXXX/speech-recognition-course)。提交时请锁定到实际使用的分支或提交链接。
-- 平台适配器：[`algorithms/a086_speaker_anonymization/platform_api.py`](algorithms/a086_speaker_anonymization/platform_api.py)。
-- 项目报告和实验资料：见原项目 `docs/delivery/`，提交时只保留需要公开的文档入口。
-- 第三方代码和许可证：以原项目和论文引用记录为准。
-
-## 3. 本组实现内容
-
-| 功能 | 状态 | 实现位置与验证方式 |
-| --- | --- | --- |
-| 内容、韵律、身份条件分路 | 已完成 | 原项目 `src/vqanon/`，本地和云端推理已验证 |
-| 身份条件替换 | 已完成 | `f0_strategy` 与说话人池推理参数 |
-| WAV/FLAC 上传和匿名 WAV 输出 | 已完成 | `platform_api.py`，平台 HTTP 协议适配 |
-| 多指标评测 | 已完成 | 原项目 `docs/delivery/results/` |
-| 工频污染诊断 | 部分完成 | 原项目加分项记录，低音伪影仍有已知限制 |
-
-## 4. 输入、输出与参数
-
-| 输入字段 | 类型 | 必填 | 限制 |
-| --- | --- | --- | --- |
-| `audio` | WAV 或 FLAC 音频 | 是 | 0.25–30 秒，最大 25 MiB，单声道或双声道 |
-
-| 参数 | 类型 | 默认值与范围 | 作用 |
-| --- | --- | --- | --- |
-| `f0_strategy` | select | `random`，可选 `original`、`target_mean` | 选择音高条件策略 |
-| `seed` | integer | 42，范围 0–2147483647 | 固定随机结果，便于复现 |
-| `source_speaker` | text | 可选 | 仅用于实验记录 |
-
-输出为 16 kHz 单声道 WAV 匿名语音。服务返回一个 `audio` 类型 artifact，并提供可下载 URL。
-
-## 5. 环境与安装
-
-- 已验证环境：Windows 本地和华为云 Ubuntu 22.04；Python 3.10；项目依赖见原项目 `requirements-lock.txt`。
-- 推理可使用 CPU，GPU 可缩短耗时。模型权重和说话人池不提交到本仓库，由服务端通过环境变量配置。
-- 服务端必须设置 `VQANON_PROJECT_ROOT`（原项目源码根目录）、`VQANON_CHECKPOINT`、`VQANON_POOL` 和公开的 `PUBLIC_BASE_URL`。
-
-## 6. 启动与运行
-
-在算法服务主机上：
+准备 Git、Node.js 22 和 npm。在终端执行以下命令，不需要安装 Python 或下载权重。
 
 ```bash
-export VQANON_PROJECT_ROOT=/srv/speech-recognition-course
-export VQANON_CHECKPOINT=/srv/a086/weights/model.pt
-export VQANON_POOL=/srv/a086/weights/speaker_pool.pt
-export PUBLIC_BASE_URL=https://YOUR_PUBLIC_DOMAIN
-export PORT=8780
-python algorithms/a086_speaker_anonymization/platform_api.py
+git clone --branch group_A086_a086_submission --single-branch https://github.com/EXIAXXX/algorithm_research_frontend.git
+cd algorithm_research_frontend
+npm install
+npm run dev
 ```
 
-平台配置文件是 [`public/methods/a086_speaker_anonymization.json`](public/methods/a086_speaker_anonymization.json)。其中 `adapter.endpoint` 必须替换为 `https://YOUR_PUBLIC_DOMAIN/process`。
+打开终端显示的地址，在“方法集合”进入“基于 VQ-VAE 与韵律参数的说话人匿名化”。点“用样例试一试”，保留“随机音高”和种子 42，说话人标签留空，点击“开始处理”。结果出现后可试听和下载 `anonymous.wav`。比较说话人的音色、词语清晰度和停顿，再改用“保留原音高”作对照。输入和静态样例在本分支，在线处理依赖云服务。
 
-服务必须通过 HTTPS 公开 `/process`，并允许浏览器跨域访问。当前答辩用的 SSH 隧道地址 `127.0.0.1:18767` 不能直接填写到平台配置，因为平台浏览器无法访问组员电脑的本地端口。
+[检查云端状态](https://123.249.42.150/health) · [本地安装模型、启动服务和命令行验证](UPLOAD_GUIDE.md) · [推理权重与试听材料](https://github.com/EXIAXXX/speech-recognition-course/releases/tag/a086-course)。健康检查只确认服务响应和主要权重存在，完整验证需要实际处理样音。
 
-## 7. 样例与实际结果
+## 输入、参数与结果
 
-| 样例 | 输入 | 输出 | 参数 | 观察重点 |
-| --- | --- | --- | --- | --- |
-| 6.96 秒语音匿名化 | [`input.wav`](public/samples/a086_speaker_anonymization/input.wav) | [`output.wav`](public/samples/a086_speaker_anonymization/output.wav) | `f0_strategy=random`, `seed=42` | 说话人音色变化、词语清晰度、语调和停顿 |
+上传一个 WAV 或 FLAC，0.25–30 秒、最多 25 MiB、8–192 kHz、单声道或双声道。返回一个 16 kHz、16 位、单声道 WAV。接口为 `POST https://123.249.42.150/process`，不是网页地址。
 
-样例输出来自本项目实际推理记录。公开提交前请确认样例具有公开展示权限。
+| 参数 | 默认值 | 用法 |
+| --- | --- | --- |
+| `f0_strategy` | `random` | `original` 保留原音高，`random` 把整句音高乘以 0.8–1.2 的随机系数，`target_mean` 将有声帧平均音高对齐目标均值。三者都替换身份。 |
+| `seed` | `42` | 0–2147483647 的整数，控制伪身份抽样及随机音高系数。 |
+| `source_speaker` | 留空 | 可选，最多 120 个可打印字符。已知语料 ID 时用于从候选池排除同一 ID，不要填真实姓名。 |
 
-## 8. 验证与已知限制
+只上传有权处理的非敏感录音。浏览器将文件发送到本组华为云 ECS。服务一次处理一个请求，忙时返回 429。取消等待只中断浏览器请求，已启动的推理仍可能运行，子进程上限 180 秒。处理结束后清理临时输入与元数据。结果缓存在内存，持有链接的人可访问，最多保留 30 分钟、至多 32 条，重启后失效。请及时下载。
 
-- 已验证本机网页和华为云 ECS 端到端推理，云端样句约 8.3 秒完成。
-- 公开平台接口适配器已按 `multipart/form-data`、`parameters` JSON 和 `artifacts` 响应格式实现，部署后的 HTTPS、CORS 和公网可达性仍需现场验证。
-- 当前主要限制是内容清晰度、低音气泡音和金属感。EER 仅代表固定攻击器下的结果，不是对所有攻击者的匿名保证。
-- 服务端会保存本次输出到 `runs/`。正式部署时应配置定期清理，并限制并发和请求大小。
+## 方法和实验边界
 
-## 9. 附加文档
+本组根据论文独立实现。VQ-VAE 编码语音内容，双向 GRU 编码基频和能量，ECAPA 提供说话人特征。推理从距离较远的 200 名候选者中随机抽取 100 人，平均其向量形成伪身份，再由条件 HiFi-GAN 合成语音。
 
-- [原项目仓库](https://github.com/EXIAXXX/speech-recognition-course)
-- [平台算法接入规范](https://github.com/lym-lab/algorithm_research_frontend/blob/main/docs/%E7%AE%97%E6%B3%95%E6%8E%A5%E5%85%A5%E8%A7%84%E8%8C%83.md)
-- [课程项目报告](https://github.com/EXIAXXX/speech-recognition-course/blob/main/docs/delivery/report.md)
-- [华为云部署说明](https://github.com/EXIAXXX/speech-recognition-course/blob/main/docs/delivery/cloud_demo.md)
+训练使用 LibriSpeech train-clean-100 的内部划分，训练侧 201 人、约 80.33 小时，规模小于原论文。加入相位对齐的八谐波基频激励，目标均值策略是近似实现。平台适配器负责参数校验、调用模型、临时文件清理和结果下载。没有复现原论文的全部数据条件，也不主张性能等同。
 
+| 25 人开发集 | 原声 | 随机音高匿名化 |
+| --- | ---: | ---: |
+| Whisper base.en 词错率 WER ↓ | 2.74% | 25.03% |
+| 固定 ECAPA 等错误率 EER ↑ | 0.00% | 16.67% |
 
+固定验证器更难关联原身份，但识别错误增加。低音气泡音、金属感和清晰度损失仍可能出现。该实验不保证抵御其他识别器，也不保证任意上传的语音都能匿名。更多细节见[课程报告](https://github.com/EXIAXXX/speech-recognition-course/blob/ddef6bbff3b1477afa9a7e675e5a8bab1a52ad89/docs/delivery/report.md)和[配对评测记录](https://github.com/EXIAXXX/speech-recognition-course/tree/ddef6bbff3b1477afa9a7e675e5a8bab1a52ad89/docs/delivery/results)。
 
+## 接入验证与来源
+
+2026-12-31 在本分支的平台前端与 Ubuntu 22.04 云端 CPU 上联调。6.96 秒 WAV 经公网处理约 8.4 秒，浏览器预览、下载成功，结果与直接请求的文件逐字节一致。另上传 4 秒 FLAC，目标平均音高、种子 77，约 5.7 秒完成。耗时随机器和网络变化。平台检查命令为 `npm test` 和 `npm run build`。
+
+样例来自 Panayotov 等的 [LibriSpeech / OpenSLR 12](https://www.openslr.org/12/)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。输入经过重采样和去直流，输出由本组模型生成。说话人编码器来自 [SpeechBrain ECAPA](https://huggingface.co/speechbrain/spkrec-ecapa-voxceleb)，模型与第三方代码遵循各自上游许可。平台源自 [lym-lab/algorithm_research_frontend](https://github.com/lym-lab/algorithm_research_frontend)。

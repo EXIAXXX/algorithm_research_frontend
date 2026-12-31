@@ -4,11 +4,11 @@
   "title": "基于 VQ-VAE 与韵律参数的说话人匿名化",
   "english": "Speaker Anonymization with VQ-VAE and Prosody Parameters",
   "category": "主动防御",
-  "summary": "替换说话人身份条件并尽量保留语音内容和韵律。",
-  "description": "课程项目 A086 的语音匿名化复现实验。系统将输入语音分解为内容、F0/能量韵律和说话人条件，推理时替换说话人条件后由条件声码器合成匿名语音。方法参考 2024 年 SPSC 论文《Exploring VQ-VAE with Prosody Parameters for Speaker Anonymization》。当前实现使用约 80.3 小时训练数据，并加入相位对齐的 F0 谐波激励扩展。输出用于课程展示和研究复现，不承诺对所有攻击者提供匿名保证，低音气泡音、金属感和清晰度损失仍是已知限制。",
+  "summary": "上传 0.25–30 秒的 WAV 或 FLAC，替换说话人音色并尽量保留语音内容和韵律。",
+  "description": "课程项目 A086 的语音匿名化复现实验。系统将输入语音分解为内容、F0/能量韵律和说话人条件，推理时替换说话人条件后由条件声码器合成匿名语音。方法参考 2024 年 SPSC 论文《Exploring VQ-VAE with Prosody Parameters for Speaker Anonymization》。支持 8–192 kHz 单声道或双声道，文件上限 25 MiB。录音会发送至本组华为云服务器，请仅上传已获授权的非敏感语音。页面取消不会立即停止云端推理。处理结束后删除临时输入，输出凭链接访问，最多保留 30 分钟。当前实现使用约 80.3 小时训练数据，并加入相位对齐的 F0 谐波激励扩展。输出用于课程展示和研究复现，不承诺对所有攻击者提供匿名保证，低音气泡音、金属感和清晰度损失仍是已知限制。",
   "team": "A086 课程项目组",
   "version": "1.0.0",
-  "runtime": "算法服务 · CPU/GPU",
+  "runtime": "华为云 ECS · CPU",
   "inputs": [
     {
       "name": "audio",
@@ -49,7 +49,7 @@
       "type": "text",
       "required": false,
       "max_length": 120,
-      "help": "仅用于实验记录，不作为服务端文件路径。"
+      "help": "已知来源身份时用于从候选池排除该说话人。可留空，请勿填写真实姓名。"
     }
   ],
   "examples": [
@@ -74,6 +74,6 @@
   ],
   "adapter": {
     "type": "http",
-    "endpoint": "https://YOUR_PUBLIC_DOMAIN/process"
+    "endpoint": "https://123.249.42.150/process"
   }
 }
