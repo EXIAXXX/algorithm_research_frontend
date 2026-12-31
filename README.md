@@ -1,68 +1,95 @@
-# 算法研究平台
+# 第A086组：基于 VQ-VAE 与韵律参数的说话人匿名化
 
-用于展示与体验内容水印、主动防御方法的统一前端。用户可以查看方法样例，上传图像、音频或视频，填写方法参数，预览并下载处理结果。算法贡献者通过方法配置和 HTTP 接口接入自己的算法。
+> 提交前仍需填写成员 GitHub 用户名、Fork 地址和公开接口地址。
 
-**小组提交流程：Fork 本仓库 → 在本组仓库完成接入并重写根目录 README → 发起 PR。** PR 标题格式为 `第XX组-选题名称`，XX 填写本组实际组号，选题填写本组实际选题。提交后保持打开，用于集中查看与反馈，默认不合并。详见[算法提交指南](docs/算法提交指南.md)与[小组 README 模板](docs/小组README模板.md)。
+## 1. 小组与项目
 
-## 文档导航
-
-| 你要做什么 | 阅读文档 |
+| 信息 | 内容 |
 | --- | --- |
-| 选择方法、上传素材、获取结果 | [使用说明](docs/使用说明.md) |
-| 定义素材、参数、样例与算法接口 | [算法接入规范](docs/算法接入规范.md) |
-| Fork 仓库、编写小组 README、提交 PR | [算法提交指南](docs/算法提交指南.md) |
-| 准备本组成果说明与附加文档入口 | [小组 README 模板](docs/小组README模板.md) |
-| 检查方法是否已具备使用条件 | [接入自查清单](docs/接入自查清单.md) |
+| 组号 | A086 |
+| 选题名称 | Exploring VQ-VAE with Prosody Parameters for Speaker Anonymization |
+| 成员 | 孙鼎（1120241810，系统实现、训练调试、评测与演示）；谭子聪（学号待补，论文调研与资料整理） |
+| 方法 ID | `a086_speaker_anonymization` |
+| 本组仓库与提交分支 | 待填写 Fork 地址与分支 |
 
-## 本地运行
+本项目面向短时 WAV/FLAC 语音，替换说话人身份条件，尽量保留语音内容、停顿和韵律。平台展示的是课程项目的可运行推理接口和实际输入输出样例。
 
-准备 Node.js 22 或更新的 LTS 版本和 Git：
+## 2. 论文与代码来源
+
+- 论文：2024 年 SPSC 论文《Exploring VQ-VAE with Prosody Parameters for Speaker Anonymization》。
+- 本组源码：[`EXIAXXX/speech-recognition-course`](https://github.com/EXIAXXX/speech-recognition-course)。提交时请锁定到实际使用的分支或提交链接。
+- 平台适配器：[`algorithms/a086_speaker_anonymization/platform_api.py`](algorithms/a086_speaker_anonymization/platform_api.py)。
+- 项目报告和实验资料：见原项目 `docs/delivery/`，提交时只保留需要公开的文档入口。
+- 第三方代码和许可证：以原项目和论文引用记录为准。
+
+## 3. 本组实现内容
+
+| 功能 | 状态 | 实现位置与验证方式 |
+| --- | --- | --- |
+| 内容、韵律、身份条件分路 | 已完成 | 原项目 `src/vqanon/`，本地和云端推理已验证 |
+| 身份条件替换 | 已完成 | `f0_strategy` 与说话人池推理参数 |
+| WAV/FLAC 上传和匿名 WAV 输出 | 已完成 | `platform_api.py`，平台 HTTP 协议适配 |
+| 多指标评测 | 已完成 | 原项目 `docs/delivery/results/` |
+| 工频污染诊断 | 部分完成 | 原项目加分项记录，低音伪影仍有已知限制 |
+
+## 4. 输入、输出与参数
+
+| 输入字段 | 类型 | 必填 | 限制 |
+| --- | --- | --- | --- |
+| `audio` | WAV 或 FLAC 音频 | 是 | 0.25–30 秒，最大 25 MiB，单声道或双声道 |
+
+| 参数 | 类型 | 默认值与范围 | 作用 |
+| --- | --- | --- | --- |
+| `f0_strategy` | select | `random`，可选 `original`、`target_mean` | 选择音高条件策略 |
+| `seed` | integer | 42，范围 0–2147483647 | 固定随机结果，便于复现 |
+| `source_speaker` | text | 可选 | 仅用于实验记录 |
+
+输出为 16 kHz 单声道 WAV 匿名语音。服务返回一个 `audio` 类型 artifact，并提供可下载 URL。
+
+## 5. 环境与安装
+
+- 已验证环境：Windows 本地和华为云 Ubuntu 22.04；Python 3.10；项目依赖见原项目 `requirements-lock.txt`。
+- 推理可使用 CPU，GPU 可缩短耗时。模型权重和说话人池不提交到本仓库，由服务端通过环境变量配置。
+- 服务端必须设置 `VQANON_PROJECT_ROOT`（原项目源码根目录）、`VQANON_CHECKPOINT`、`VQANON_POOL` 和公开的 `PUBLIC_BASE_URL`。
+
+## 6. 启动与运行
+
+在算法服务主机上：
 
 ```bash
-git clone https://github.com/lym-lab/algorithm_research_frontend.git
-cd algorithm_research_frontend
-npm install
-npm run dev
+export VQANON_PROJECT_ROOT=/srv/speech-recognition-course
+export VQANON_CHECKPOINT=/srv/a086/weights/model.pt
+export VQANON_POOL=/srv/a086/weights/speaker_pool.pt
+export PUBLIC_BASE_URL=https://YOUR_PUBLIC_DOMAIN
+export PORT=8780
+python algorithms/a086_speaker_anonymization/platform_api.py
 ```
 
-在浏览器打开终端打印的地址。构建与预览命令：
+平台配置文件是 [`public/methods/a086_speaker_anonymization.json`](public/methods/a086_speaker_anonymization.json)。其中 `adapter.endpoint` 必须替换为 `https://YOUR_PUBLIC_DOMAIN/process`。
 
-```bash
-npm run build
-npm run preview
-```
+服务必须通过 HTTPS 公开 `/process`，并允许浏览器跨域访问。当前答辩用的 SSH 隧道地址 `127.0.0.1:18767` 不能直接填写到平台配置，因为平台浏览器无法访问组员电脑的本地端口。
 
-`npm test` 运行接口契约与处理逻辑测试，`npm run samples` 重新生成内置样例素材。
+## 7. 样例与实际结果
 
-## 使用流程
+| 样例 | 输入 | 输出 | 参数 | 观察重点 |
+| --- | --- | --- | --- | --- |
+| 6.96 秒语音匿名化 | [`input.wav`](public/samples/a086_speaker_anonymization/input.wav) | [`output.wav`](public/samples/a086_speaker_anonymization/output.wav) | `f0_strategy=random`, `seed=42` | 说话人音色变化、词语清晰度、语调和停顿 |
 
-1. 在“方法集合”搜索或筛选方法。
-2. 查看方法详情中的输入、输出样例和效果说明。
-3. 选择素材，填写该方法的参数，点击“开始处理”。
-4. 预览结果，下载结果文件及本次参数记录。
+样例输出来自本项目实际推理记录。公开提交前请确认样例具有公开展示权限。
 
-平台附带图像可见文字水印和音频可听周期标记两个浏览器基础样例，用于体验上传、参数设置与结果下载。论文方法的功能和效果由各方法说明及其算法接口决定。
+## 8. 验证与已知限制
 
-## 接入方法
+- 已验证本机网页和华为云 ECS 端到端推理，云端样句约 8.3 秒完成。
+- 公开平台接口适配器已按 `multipart/form-data`、`parameters` JSON 和 `artifacts` 响应格式实现，部署后的 HTTPS、CORS 和公网可达性仍需现场验证。
+- 当前主要限制是内容清晰度、低音气泡音和金属感。EER 仅代表固定攻击器下的结果，不是对所有攻击者的匿名保证。
+- 服务端会保存本次输出到 `runs/`。正式部署时应配置定期清理，并限制并发和请求大小。
 
-每个方法使用一份 JSON 配置定义输入、参数、样例和 HTTP 接口。前端根据配置生成页面与表单，支持多素材输入和多个结果文件。CPU / GPU 算法均可通过相同接口接入，算法运行环境由各自服务管理。
+## 9. 附加文档
 
-在“接入算法”页面填写或导入配置，可先登记到当前浏览器测试。每组在自己的 Fork 中添加方法配置、目录索引和样例，并通过 PR 提交成果。根目录 `README.md` 必须介绍本组实际完成的工作，不能直接沿用平台或 baseline 的介绍。
+- [原项目仓库](https://github.com/EXIAXXX/speech-recognition-course)
+- [平台算法接入规范](https://github.com/lym-lab/algorithm_research_frontend/blob/main/docs/%E7%AE%97%E6%B3%95%E6%8E%A5%E5%85%A5%E8%A7%84%E8%8C%83.md)
+- [课程项目报告](https://github.com/EXIAXXX/speech-recognition-course/blob/main/docs/delivery/report.md)
+- [华为云部署说明](https://github.com/EXIAXXX/speech-recognition-course/blob/main/docs/delivery/cloud_demo.md)
 
-提交 PR 后，方法可在本组 Fork 中运行，公共仓库通过 PR 集中查看成果。正式加入公共平台目录时，由维护者另外整理已确认的方法配置与样例，保留平台的根目录 README。
 
-## 目录
 
-```text
-public/methods/      方法配置与目录索引
-public/samples/      输入、输出样例
-public/templates/    方法配置模板
-src/components/      素材预览、参数表单、处理工作区
-src/pages/           集合、详情、接入与指南页面
-src/services/        浏览器处理与 HTTP 调用
-src/lib/             配置校验、目录加载与本机登记
-docs/                使用与算法接入文档
-tests/               接口契约与处理逻辑测试
-```
-
-技术栈为 React、Vite、JavaScript 和 CSS。方法页面统一使用 `#/methods/方法ID` 路径。
