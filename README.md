@@ -7,6 +7,12 @@
 - [小组 Fork](https://github.com/EXIAXXX/algorithm_research_frontend) · [提交分支](https://github.com/EXIAXXX/algorithm_research_frontend/tree/group_A086_a086_submission) · [成果 PR #82](https://github.com/lym-lab/algorithm_research_frontend/pull/82)
 - 方法 ID：`a086_speaker_anonymization`。[方法配置](public/methods/a086_speaker_anonymization.json) · [索引](public/methods/index.json) · [接口代码](algorithms/a086_speaker_anonymization/platform_api.py) · [模型源码与版本](https://github.com/EXIAXXX/speech-recognition-course/tree/ddef6bbff3b1477afa9a7e675e5a8bab1a52ad89)
 
+## 答辩材料
+
+[下载项目验收汇报 PPT（增强版 V4，15 页）](https://github.com/EXIAXXX/algorithm_research_frontend/raw/refs/heads/group_A086_a086_submission/docs/A086_defense_v4.pptx) · [仓库内查看文件](docs/A086_defense_v4.pptx)
+
+PPT 第 11 页介绍的是答辩现场使用的 SSH 隧道。通过本平台运行模型时，浏览器直接连接华为云 HTTPS 接口，无需配置隧道。
+
 ## 第一次运行（调用已部署的模型）
 
 准备 Git、Node.js 22 和 npm。在终端执行以下命令，不需要安装 Python 或下载权重。
